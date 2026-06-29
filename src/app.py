@@ -1,51 +1,87 @@
-"""
-This module takes care of starting the API Server, Loading the DB and Adding the endpoints
-"""
-import os
-from flask import Flask, request, jsonify, url_for
-from flask_migrate import Migrate
-from flask_swagger import swagger
-from flask_cors import CORS
-from utils import APIException, generate_sitemap
-from admin import setup_admin
-from models import db, User
-#from models import Person
+from flask import Flask, jsonify, abort, request
 
 app = Flask(__name__)
-app.url_map.strict_slashes = False
 
-db_url = os.getenv("DATABASE_URL")
-if db_url is not None:
-    app.config['SQLALCHEMY_DATABASE_URI'] = db_url.replace("postgres://", "postgresql://")
-else:
-    app.config['SQLALCHEMY_DATABASE_URI'] = "sqlite:////tmp/test.db"
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+# Simulación de base de datos en memoria
+users = [
+    {"id": 1, "name": "Ana", "email": "ana@email.com"},
+    {"id": 2, "name": "Luis", "email": "luis@email.com"},
+    {"id": 3, "name": "Marta", "email": "marta@email.com"},
+    {"id": 4, "name": "Pedro", "email": "pedro@email.com"},
+    {"id": 5, "name": "Sofía", "email": "sofia@email.com"}
+]
 
-MIGRATE = Migrate(app, db)
-db.init_app(app)
-CORS(app)
-setup_admin(app)
 
-# Handle/serialize errors like a JSON object
-@app.errorhandler(APIException)
-def handle_invalid_usage(error):
-    return jsonify(error.to_dict()), error.status_code
-
-# generate sitemap with all your endpoints
 @app.route('/')
-def sitemap():
-    return generate_sitemap(app)
+def hello_word():
+    response = {'message': 'Servidor levantado'}
+    return jsonify(response), 200
 
-@app.route('/user', methods=['GET'])
-def handle_hello():
 
-    response_body = {
-        "msg": "Hello, this is your GET /user response "
+@app.route('/users', methods=['GET'])
+def get_all_users():
+    return jsonify(users)
+
+
+@app.route('/user/<int:user_id>')
+def get_user_by_id(user_id):
+    try:
+        user = next((user for user in users if user['id'] == user_id), None)
+
+        if user is None:
+            abort(404, description="No existe el usuario")
+
+        return jsonify(user), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 404
+
+
+@app.route('/user', methods=['POST'])
+def create_user():
+    data = request.get_json()
+    if not data or 'name' not in data or 'email' not in data:
+        abort(400, description="DATOS NO VALIDOS")
+    new_id = max(u['id'] for u in users) + 1 if users else 1
+
+    new_user = {
+        'id': new_id,
+        'name': data['name'],
+        'email': data['email']
     }
 
-    return jsonify(response_body), 200
+    users.append(new_user)
 
-# this only runs if `$ python src/app.py` is executed
+    return jsonify(new_user), 201
+
+
+@app.route('/user/<int:user_id>', methods=['PUT'])
+def update_user(user_id):
+    data = request.get_json()
+
+    if not data or 'name' not in data or 'email' not in data:
+        abort(400, description="DATOS NO VALIDOS")
+
+    user = next((user for user in users if user['id'] == user_id), None)
+    if user is None:
+        abort(404, description='Usuaruio no encontrado')
+
+    user['name'] = data.get('name', user['name'])
+    user['email'] = data.get('email', user['email'])
+
+    return jsonify(user), 200
+
+
+@app.route('/user/<int:user_id>', methods=['DELETE'])
+def delete_user_by_id(user_id):
+    global users
+    user = next((user for user in users if user['id'] == user_id), None)
+    if user is None:
+        abort(404, description='Usuaruio no encontrado')
+
+    users_filtered = [user for user in users if user['id'] != user_id]
+    users = users_filtered
+    return jsonify(user), 200
+
+
 if __name__ == '__main__':
-    PORT = int(os.environ.get('PORT', 3000))
-    app.run(host='0.0.0.0', port=PORT, debug=False)
+    app.run(debug=True)
