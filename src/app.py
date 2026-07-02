@@ -1,15 +1,14 @@
 from flask import Flask, jsonify, abort, request
-
+from entities import Usuarios
 app = Flask(__name__)
 
-# Simulación de base de datos en memoria
-users = [
-    {"id": 1, "name": "Ana", "email": "ana@email.com"},
-    {"id": 2, "name": "Luis", "email": "luis@email.com"},
-    {"id": 3, "name": "Marta", "email": "marta@email.com"},
-    {"id": 4, "name": "Pedro", "email": "pedro@email.com"},
-    {"id": 5, "name": "Sofía", "email": "sofia@email.com"}
-]
+# instancio mi clase y creo un objeto
+usuarios = Usuarios()
+usuarios.add_member({"id": 1, "name": "Ana", "email": "ana@email.com"})
+usuarios.add_member({"id": 2, "name": "Luis", "email": "luis@email.com"})
+usuarios.add_member({"id": 3, "name": "Marta", "email": "marta@email.com"})
+usuarios.add_member({"id": 4, "name": "Pedro", "email": "pedro@email.com"})
+usuarios.add_member({"id": 5, "name": "Sofía", "email": "sofia@email.com"})
 
 
 @app.route('/')
@@ -20,13 +19,14 @@ def hello_word():
 
 @app.route('/users', methods=['GET'])
 def get_all_users():
-    return jsonify(users)
+
+    return jsonify(usuarios.get_all_members())
 
 
 @app.route('/user/<int:user_id>')
 def get_user_by_id(user_id):
     try:
-        user = next((user for user in users if user['id'] == user_id), None)
+        user = usuarios.get_one_member(user_id)
 
         if user is None:
             abort(404, description="No existe el usuario")
@@ -41,7 +41,8 @@ def create_user():
     data = request.get_json()
     if not data or 'name' not in data or 'email' not in data:
         abort(400, description="DATOS NO VALIDOS")
-    new_id = max(u['id'] for u in users) + 1 if users else 1
+    new_id = max(u['id'] for u in usuarios.miembros) + \
+        1 if usuarios.miembros else 1
 
     new_user = {
         'id': new_id,
@@ -49,7 +50,7 @@ def create_user():
         'email': data['email']
     }
 
-    users.append(new_user)
+    usuarios.add_member(new_user)
 
     return jsonify(new_user), 201
 

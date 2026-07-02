@@ -1,21 +1,25 @@
-users = [
-    {"id": 1, "name": "Alvaro", "age": 30},
-    {"id": 3, "name": "Alvaro", "age": 35},
-    {"id": 3, "name": "Pepe", "age": 37},
-    {"id": 3, "name": "David", "age": 90},
-]
+# Abtracion
+# Herencia
+# Encapsulacion
+# POlimorfismo
+class Animal:
+    def __init__(self, nombre):
+        self.nombre = nombre
+
+    def hablar(self):
+        print(f"{self.nombre} hace un sonido")
 
 
-# MAP
-names_map = list(map(lambda user: user["name"], users))
-names_generic = [user["age"] for user in users]
+class Gato(Animal):
+    def hablar(self):
+        print(f"{self.nombre} dice: Miau")
 
 
-# FILTER
-names_filtered = list(filter(lambda user: user["age"] > 35, users))
-names_filtered_generic = [user for user in users if user["age"] > 35]
+class Perro(Animal):
+    def hablar(self):
+        print(f"{self.nombre} dice: Guau")
 
 
-# FIND
-user = next((user for user in users if user["name"] == 'Alvaro'),  None)
-print(user)
+animales = [Animal("Rokie"), Gato("Michi"), Perro("Fido")]
+for animal in animales:
+    animal.hablar()
